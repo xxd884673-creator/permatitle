@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "permatitle",
+  "version": "${version}",
+  "name": "PermaSafio4 Title Screen",
+  "description": "Pantalla de título personalizada de PermaSafio4 (réplica del estilo DEDsafio4).",
+  "authors": ["Navith Labs"],
+  "license": "All Rights Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.navithlabs.permatitle.PermaTitle"]
+  },
+  "mixins": ["permatitle.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21"
+  }
+}
