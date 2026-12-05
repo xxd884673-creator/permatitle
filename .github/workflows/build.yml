@@ -1,7 +1,10 @@
 name: build
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,8 +17,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
-      - run: gradle build
+      - name: Build
+        run: |
+          set -o pipefail
+          gradle build --stacktrace --no-daemon 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
         with:
           name: permatitle-jar
           path: build/libs/permatitle-1.0.0.jar
+      - name: Publicar resultado en la rama build-output
+        if: always()
+        run: |
+          mkdir -p out
+          cp build.log out/ 2>/dev/null || true
+          cp build/libs/*.jar out/ 2>/dev/null || true
+          cd out
+          git init -q -b build-output
+          git config user.email "actions@github.com"
+          git config user.name "actions"
+          git add -A
+          git commit -q -m "build output" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" build-output
