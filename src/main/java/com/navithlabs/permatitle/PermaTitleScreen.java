@@ -328,7 +328,7 @@ public class PermaTitleScreen extends Screen {
         Component line;
         switch (statusData.state()) {
             case SUCCESSFUL -> line = Component.literal("● ").withStyle(ChatFormatting.GREEN)
-                    .append(Component.literal(String.valueOf(statusData.players.online())).withStyle(ChatFormatting.WHITE))
+                    .append(Component.literal(statusData.players != null ? String.valueOf(statusData.players.online()) : "0").withStyle(ChatFormatting.WHITE))
                     .append(Component.literal(" en línea").withStyle(ChatFormatting.GRAY))
                     .append(Component.literal("  " + statusData.ping + " ms").withStyle(ChatFormatting.DARK_GRAY));
             case UNREACHABLE -> line = Component.literal("● ").withStyle(ChatFormatting.RED)
