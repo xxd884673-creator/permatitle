@@ -423,7 +423,8 @@ public class PermaTitleScreen extends Screen {
             int oy = Math.round((1f - a) * this.height * 0.5f);           // sube al aparecer
 
             RenderSystem.enableBlend();
-            g.setColor(1f, 1f, 1f, a);
+            // la textura normal se apaga en la 2ª mitad de la transición para que no se mezcle con la de hover
+            g.setColor(1f, 1f, 1f, a * (1f - Math.max(0f, (hoverT - 0.5f) * 2f)));
             g.blit(normal, this.getX() + ox, this.getY() + oy, this.width, this.height,
                     0f, 0f, BTN_TEX_W, BTN_TEX_H, BTN_TEX_W, BTN_TEX_H);
             if (hoverT > 0.01f) {
