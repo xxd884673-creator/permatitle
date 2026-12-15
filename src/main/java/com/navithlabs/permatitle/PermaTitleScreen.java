@@ -178,7 +178,7 @@ public class PermaTitleScreen extends Screen {
             long now = Util.getMillis();
             if (now - lastStatusPing > STATUS_REFRESH_MS) {
                 lastStatusPing = now;
-                pinger.pingServer(statusData, () -> {});
+                pinger.pingServer(statusData, () -> {}, () -> {});
             }
         } catch (Throwable t) {
             lastStatusPing = Util.getMillis(); // no reintentar en bucle
@@ -411,7 +411,7 @@ public class PermaTitleScreen extends Screen {
             hoverT += ((on ? 1f : 0f) - hoverT) * Math.min(1f, dt * 14f);
             if (init && on && !wasOn) {
                 Minecraft.getInstance().getSoundManager()
-                        .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.8f, 0.25f));
+                        .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.8f, 0.25f));
             }
             wasOn = on;
             init = true;
