@@ -72,6 +72,14 @@ public class PermaTitleScreen extends Screen {
     private long copiedUntil = 0;
     private int btnBottom;
 
+    // ---- Texturas reescaladas al tamaño exacto en píxeles de la pantalla (nítidas) ----
+    private final List<ResourceLocation> fittedLocs = new ArrayList<>();
+    private int fitCounter = 0;
+    private ResourceLocation logoLoc = LOGO;
+    private int logoPxW = LOGO_W, logoPxH = LOGO_H;
+
+    private record Fitted(ResourceLocation loc, int w, int h) {}
+
     public PermaTitleScreen() {
         super(Component.literal("PermaSafio4"));
     }
@@ -101,6 +109,7 @@ public class PermaTitleScreen extends Screen {
     protected void init() {
         computeLayout();
         buttons.clear();
+        releaseFitted();
 
         if (animTex == null && !animFailed) {
             try {
@@ -122,17 +131,131 @@ public class PermaTitleScreen extends Screen {
         int yExit = bgY + (int) (bgH * 0.681);
         btnBottom = yExit + bh / 2;
 
-        addButton(new ImageButton(cx - bw / 2, yPlay - bh / 2, bw, bh,
-                Component.literal("JUGAR"), tex("btn_play.png"), tex("btn_play_hover.png"),
+        int lw0 = (int) (bgW * 0.245);
+        int lh0 = lw0 * LOGO_H / LOGO_W;
+        Fitted lf = fit(LOGO, lw0, lh0, LOGO_W, LOGO_H);
+        logoLoc = lf.loc();
+        logoPxW = lf.w();
+        logoPxH = lf.h();
+
+        addButton(makeBtn(cx - bw / 2, yPlay - bh / 2, bw, bh, "JUGAR", "btn_play",
                 b -> this.connectToServer()));
-        addButton(new ImageButton(cx - bw / 2, yOpt - bh / 2, bw, bh,
-                Component.literal("OPCIONES"), tex("btn_options.png"), tex("btn_options_hover.png"),
+        addButton(makeBtn(cx - bw / 2, yOpt - bh / 2, bw, bh, "OPCIONES", "btn_options",
                 b -> this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options))));
-        addButton(new ImageButton(cx - bw / 2, yExit - bh / 2, bw, bh,
-                Component.literal("SALIR"), tex("btn_exit.png"), tex("btn_exit_hover.png"),
+        addButton(makeBtn(cx - bw / 2, yExit - bh / 2, bw, bh, "SALIR", "btn_exit",
                 b -> this.minecraft.stop()));
 
         if (pinger == null) pinger = new ServerStatusPinger();
+    }
+
+    private ImageButton makeBtn(int x, int y, int w, int h, String label, String base, Button.OnPress press) {
+        Fitted n = fit(tex(base + ".png"), w, h, BTN_TEX_W, BTN_TEX_H);
+        Fitted hv = fit(tex(base + "_hover.png"), w, h, BTN_TEX_W, BTN_TEX_H);
+        return new ImageButton(x, y, w, h, Component.literal(label), n.loc(), hv.loc(), n.w(), n.h(), press);
+    }
+
+    /**
+     * Reduce la textura UNA vez al tamaño exacto en píxeles reales con el que se va a dibujar
+     * (promediado por área, con alfa premultiplicado) para que se vea nítida y sin halos.
+     */
+    private Fitted fit(ResourceLocation src, int guiW, int guiH, int srcW, int srcH) {
+        double sc = this.minecraft.getWindow().getGuiScale();
+        int tw = Math.max(1, (int) Math.round(guiW * sc));
+        int th = Math.max(1, (int) Math.round(guiH * sc));
+        if (tw >= srcW || th >= srcH) return new Fitted(src, srcW, srcH); // no hay que reducir
+        try (InputStream in = this.minecraft.getResourceManager().open(src);
+             NativeImage img = NativeImage.read(in)) {
+            NativeImage out = downscale(img, tw, th);
+            DynamicTexture t = new DynamicTexture(out);
+            t.setFilter(true, false);
+            ResourceLocation loc = ResourceLocation.fromNamespaceAndPath(PermaTitle.MODID, "dynamic/fit_" + (fitCounter++));
+            this.minecraft.getTextureManager().register(loc, t);
+            fittedLocs.add(loc);
+            return new Fitted(loc, tw, th);
+        } catch (Throwable t) {
+            return new Fitted(src, srcW, srcH);
+        }
+    }
+
+    private void releaseFitted() {
+        if (this.minecraft != null) {
+            for (ResourceLocation l : fittedLocs) {
+                try {
+                    this.minecraft.getTextureManager().release(l);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        fittedLocs.clear();
+        logoLoc = LOGO;
+        logoPxW = LOGO_W;
+        logoPxH = LOGO_H;
+    }
+
+    /** Reducción por área (box filter) en espacio de alfa premultiplicado. */
+    private static NativeImage downscale(NativeImage src, int tw, int th) {
+        int sw = src.getWidth(), sh = src.getHeight();
+        float[] a = new float[sw * sh * 4];
+        for (int y = 0; y < sh; y++) {
+            for (int x = 0; x < sw; x++) {
+                int p = src.getPixelRGBA(x, y); // ABGR
+                float al = (p >>> 24) / 255f;
+                int o = (y * sw + x) * 4;
+                a[o] = (p & 255) / 255f * al;
+                a[o + 1] = ((p >> 8) & 255) / 255f * al;
+                a[o + 2] = ((p >> 16) & 255) / 255f * al;
+                a[o + 3] = al;
+            }
+        }
+        // horizontal: sw -> tw
+        float[] h = new float[tw * sh * 4];
+        double kx = (double) sw / tw;
+        for (int x = 0; x < tw; x++) {
+            double s0 = x * kx, s1 = (x + 1) * kx;
+            for (int i = (int) Math.floor(s0); i <= (int) Math.ceil(s1) - 1 && i < sw; i++) {
+                float w = (float) ((Math.min(i + 1, s1) - Math.max(i, s0)) / kx);
+                for (int y = 0; y < sh; y++) {
+                    int so = (y * sw + i) * 4, d = (y * tw + x) * 4;
+                    h[d] += a[so] * w;
+                    h[d + 1] += a[so + 1] * w;
+                    h[d + 2] += a[so + 2] * w;
+                    h[d + 3] += a[so + 3] * w;
+                }
+            }
+        }
+        // vertical: sh -> th
+        float[] v = new float[tw * th * 4];
+        double ky = (double) sh / th;
+        for (int y = 0; y < th; y++) {
+            double s0 = y * ky, s1 = (y + 1) * ky;
+            for (int i = (int) Math.floor(s0); i <= (int) Math.ceil(s1) - 1 && i < sh; i++) {
+                float w = (float) ((Math.min(i + 1, s1) - Math.max(i, s0)) / ky);
+                for (int x = 0; x < tw; x++) {
+                    int so = (i * tw + x) * 4, d = (y * tw + x) * 4;
+                    v[d] += h[so] * w;
+                    v[d + 1] += h[so + 1] * w;
+                    v[d + 2] += h[so + 2] * w;
+                    v[d + 3] += h[so + 3] * w;
+                }
+            }
+        }
+        NativeImage out = new NativeImage(tw, th, false);
+        for (int y = 0; y < th; y++) {
+            for (int x = 0; x < tw; x++) {
+                int o = (y * tw + x) * 4;
+                float al = Mth.clamp(v[o + 3], 0f, 1f);
+                float r = 0, g = 0, b = 0;
+                if (al > 0.0001f) {
+                    r = Mth.clamp(v[o] / al, 0f, 1f);
+                    g = Mth.clamp(v[o + 1] / al, 0f, 1f);
+                    b = Mth.clamp(v[o + 2] / al, 0f, 1f);
+                }
+                int px = ((int) (al * 255f + 0.5f) << 24) | ((int) (b * 255f + 0.5f) << 16)
+                        | ((int) (g * 255f + 0.5f) << 8) | (int) (r * 255f + 0.5f);
+                out.setPixelRGBA(x, y, px);
+            }
+        }
+        return out;
     }
 
     private void addButton(ImageButton b) {
@@ -149,6 +272,7 @@ public class PermaTitleScreen extends Screen {
             }
         }
         discardPending();
+        releaseFitted();
         if (pinger != null) {
             try {
                 pinger.removeAll();
@@ -306,9 +430,10 @@ public class PermaTitleScreen extends Screen {
         float rise = (1f - logoA) * bgH * 0.02f;
         RenderSystem.enableBlend();
         g.pose().pushPose();
-        g.pose().translate(0f, bob - rise, 0f);
+        float guiSc = (float) this.minecraft.getWindow().getGuiScale();
+        g.pose().translate(0f, Math.round((bob - rise) * guiSc) / guiSc, 0f); // alineado a píxeles reales
         g.setColor(1f, 1f, 1f, logoA);
-        g.blit(LOGO, cx - lw / 2, ly, lw, lh, 0f, 0f, LOGO_W, LOGO_H, LOGO_W, LOGO_H);
+        g.blit(logoLoc, cx - lw / 2, ly, lw, lh, 0f, 0f, logoPxW, logoPxH, logoPxW, logoPxH);
         g.setColor(1f, 1f, 1f, 1f);
         g.pose().popPose();
 
@@ -389,16 +514,19 @@ public class PermaTitleScreen extends Screen {
 
     private static class ImageButton extends Button {
         private final ResourceLocation normal, hover;
+        private final int texW, texH;
         float appear = 0f;      // 0..1, lo fija la pantalla (aparición escalonada)
         private float hoverT = 0f;
         private boolean wasOn = false, init = false;
         private long last = Util.getMillis();
 
         ImageButton(int x, int y, int w, int h, Component msg,
-                    ResourceLocation normal, ResourceLocation hover, OnPress onPress) {
+                    ResourceLocation normal, ResourceLocation hover, int texW, int texH, OnPress onPress) {
             super(x, y, w, h, msg, onPress, DEFAULT_NARRATION);
             this.normal = normal;
             this.hover = hover;
+            this.texW = texW;
+            this.texH = texH;
         }
 
         @Override
@@ -426,11 +554,11 @@ public class PermaTitleScreen extends Screen {
             // la textura normal se apaga en la 2ª mitad de la transición para que no se mezcle con la de hover
             g.setColor(1f, 1f, 1f, a * (1f - Math.max(0f, (hoverT - 0.5f) * 2f)));
             g.blit(normal, this.getX() + ox, this.getY() + oy, this.width, this.height,
-                    0f, 0f, BTN_TEX_W, BTN_TEX_H, BTN_TEX_W, BTN_TEX_H);
+                    0f, 0f, texW, texH, texW, texH);
             if (hoverT > 0.01f) {
                 g.setColor(1f, 1f, 1f, a * hoverT);
                 g.blit(hover, this.getX() + ox, this.getY() + oy, this.width, this.height,
-                        0f, 0f, BTN_TEX_W, BTN_TEX_H, BTN_TEX_W, BTN_TEX_H);
+                        0f, 0f, texW, texH, texW, texH);
             }
             g.setColor(1f, 1f, 1f, 1f);
         }
