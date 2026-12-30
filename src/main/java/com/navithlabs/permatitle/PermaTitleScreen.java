@@ -34,12 +34,12 @@ public class PermaTitleScreen extends Screen {
     private static final String TEX = "textures/gui/title/";
     private static final ResourceLocation BG_STATIC = tex("background.png");   // respaldo si falla la animación
     private static final ResourceLocation LOGO = tex("logo.png");
-    private static final int BG_W = 854, BG_H = 480;
+    private static final int BG_W = 1302, BG_H = 720;
     private static final int LOGO_W = 1022, LOGO_H = 702;
     private static final int BTN_TEX_W = 560, BTN_TEX_H = 96;
 
     // Animación del fondo: fotogramas anim/f_000.png ... ida y vuelta
-    private static final int FRAMES = 36;
+    private static final int FRAMES = 37;
     private static final double FPS = 12.0;
 
     // Tiempos de las animaciones de entrada (ms)
@@ -438,6 +438,10 @@ public class PermaTitleScreen extends Screen {
         g.pose().popPose();
 
         renderServerStatus(g, cx, mouseX, mouseY, progress(elapsed, BTN_DELAY_MS + 3 * BTN_STAGGER_MS, BTN_DUR_MS));
+
+        // Copyright (antes venía incrustado en el video)
+        Component credit = Component.literal("Copyright Mojang AB. ¡No distribuir!");
+        g.drawString(this.font, credit, this.width - this.font.width(credit) - 2, this.height - 10, 0xFFFFFFFF, true);
 
         // Fundido desde negro al abrir la pantalla
         float fade = 1f - Mth.clamp(elapsed / (float) FADE_IN_MS, 0f, 1f);
