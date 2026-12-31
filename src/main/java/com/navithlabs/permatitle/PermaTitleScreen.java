@@ -467,7 +467,7 @@ public class PermaTitleScreen extends Screen {
         ServerData.State st = statusPingFailed ? ServerData.State.UNREACHABLE : statusData.state();
         switch (st) {
             case SUCCESSFUL -> line = Component.literal("● ").withStyle(ChatFormatting.GREEN)
-                    .append(Component.literal(statusData.players != null ? String.valueOf(statusData.players.online()) : "0").withStyle(ChatFormatting.WHITE))
+                    .append(Component.literal(statusData.players != null ? statusData.players.online() + "/" + statusData.players.max() : "0").withStyle(ChatFormatting.WHITE))
                     .append(Component.literal(" en línea").withStyle(ChatFormatting.GRAY))
                     .append(Component.literal("  " + statusData.ping + " ms").withStyle(ChatFormatting.DARK_GRAY));
             case UNREACHABLE -> line = Component.literal("● ").withStyle(ChatFormatting.RED)
