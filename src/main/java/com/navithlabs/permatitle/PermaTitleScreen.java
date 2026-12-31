@@ -35,7 +35,7 @@ public class PermaTitleScreen extends Screen {
     private static final ResourceLocation BG_STATIC = tex("background.png");   // respaldo si falla la animación
     private static final ResourceLocation LOGO = tex("logo.png");
     private static final int BG_W = 1302, BG_H = 720;
-    private static final int LOGO_W = 1022, LOGO_H = 702;
+    private static final int LOGO_W = 1022, LOGO_H = 543;
     private static final int BTN_TEX_W = 560, BTN_TEX_H = 96;
 
     // Animación del fondo: fotogramas anim/f_000.png ... ida y vuelta
@@ -131,7 +131,7 @@ public class PermaTitleScreen extends Screen {
         int yExit = bgY + (int) (bgH * 0.681);
         btnBottom = yExit + bh / 2;
 
-        int lw0 = (int) (bgW * 0.245);
+        int lw0 = (int) (bgW * 0.30);
         int lh0 = lw0 * LOGO_H / LOGO_W;
         Fitted lf = fit(LOGO, lw0, lh0, LOGO_W, LOGO_H);
         logoLoc = lf.loc();
@@ -422,7 +422,7 @@ public class PermaTitleScreen extends Screen {
 
         // Logo: aparece con fundido y flota suavemente
         int cx = bgX + (int) (bgW * 0.317);
-        int lw = (int) (bgW * 0.245);
+        int lw = (int) (bgW * 0.30);
         int lh = lw * LOGO_H / LOGO_W;
         int ly = bgY + (int) (bgH * 0.212) - lh / 2;
         float logoA = progress(elapsed, LOGO_DELAY_MS, LOGO_DUR_MS);
