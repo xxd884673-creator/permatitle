@@ -34,7 +34,7 @@ public class PermaTitleScreen extends Screen {
     private static final String TEX = "textures/gui/title/";
     private static final ResourceLocation BG_STATIC = tex("background.png");   // respaldo si falla la animación
     private static final ResourceLocation LOGO = tex("logo.png");
-    private static final int BG_W = 1302, BG_H = 720;
+    private static final int BG_W = 1708, BG_H = 960;
     private static final int LOGO_W = 1022, LOGO_H = 543;
     private static final int BTN_TEX_W = 560, BTN_TEX_H = 96;
 
@@ -56,7 +56,9 @@ public class PermaTitleScreen extends Screen {
     private DynamicTexture animTex;
     private ResourceLocation animLoc;
     private int shownFrame = -1;
-    private boolean animFailed = false;
+    // Fondo fijo (sin movimiento). Para volver a la animación: poner true y añadir anim/f_000..f_036.png
+    private static final boolean ANIMATED_BG = false;
+    private boolean animFailed = !ANIMATED_BG;
     private CompletableFuture<NativeImage> pending;   // fotograma que se está decodificando en segundo plano
     private int pendingIdx = -1;
 
