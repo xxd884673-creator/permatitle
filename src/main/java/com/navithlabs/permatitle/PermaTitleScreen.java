@@ -34,13 +34,13 @@ public class PermaTitleScreen extends Screen {
     private static final String TEX = "textures/gui/title/";
     private static final ResourceLocation BG_STATIC = tex("background.png");   // respaldo si falla la animación
     private static final ResourceLocation LOGO = tex("logo.png");
-    private static final int BG_W = 1708, BG_H = 960;
+    private static final int BG_W = 1280, BG_H = 720;
     private static final int LOGO_W = 1022, LOGO_H = 543;
     private static final int BTN_TEX_W = 560, BTN_TEX_H = 96;
 
     // Animación del fondo: fotogramas anim/f_000.png ... ida y vuelta
-    private static final int FRAMES = 37;
-    private static final double FPS = 12.0;
+    private static final int FRAMES = 233;
+    private static final double FPS = 15.0;
 
     // Tiempos de las animaciones de entrada (ms)
     private static final long FADE_IN_MS = 450;
@@ -56,8 +56,8 @@ public class PermaTitleScreen extends Screen {
     private DynamicTexture animTex;
     private ResourceLocation animLoc;
     private int shownFrame = -1;
-    // Fondo fijo (sin movimiento). Para volver a la animación: poner true y añadir anim/f_000..f_036.png
-    private static final boolean ANIMATED_BG = false;
+    // Fondo animado (video principal-1.mp4 en JPEG). Poner false para dejar solo background.png fijo
+    private static final boolean ANIMATED_BG = true;
     private boolean animFailed = !ANIMATED_BG;
     private CompletableFuture<NativeImage> pending;   // fotograma que se está decodificando en segundo plano
     private int pendingIdx = -1;
@@ -91,7 +91,7 @@ public class PermaTitleScreen extends Screen {
     }
 
     private static ResourceLocation frameLoc(int i) {
-        return tex(String.format("anim/f_%03d.png", i));
+        return tex(String.format("anim/f_%03d.jpg", i));
     }
 
     @Override
