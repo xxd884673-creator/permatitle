@@ -69,7 +69,9 @@ public class PermaTitleScreen extends Screen {
     // ---- Estado del servidor ----
     private final ServerData statusData = new ServerData(SERVER_NAME, SERVER_IP, ServerData.Type.OTHER);
     private ServerStatusPinger pinger;
-    private long lastStatusPing = Long.MIN_VALUE;
+    private boolean statusPingStarted = false;   // false hasta el primer ping
+    private boolean statusPingFailed = false;    // el ping no pudo ni iniciarse (DNS, etc.)
+    private long lastStatusPing = 0;
     private int statusX, statusY, statusW, statusH;
     private long copiedUntil = 0;
     private int btnBottom;
@@ -301,13 +303,18 @@ public class PermaTitleScreen extends Screen {
         if (pinger == null) return;
         try {
             pinger.tick();
-            long now = Util.getMillis();
-            if (now - lastStatusPing > STATUS_REFRESH_MS) {
-                lastStatusPing = now;
+        } catch (Throwable ignored) {
+        }
+        long now = Util.getMillis();
+        if (!statusPingStarted || now - lastStatusPing > STATUS_REFRESH_MS) {
+            statusPingStarted = true;
+            lastStatusPing = now;
+            try {
                 pinger.pingServer(statusData, () -> {}, () -> {});
+                statusPingFailed = false;
+            } catch (Throwable t) {
+                statusPingFailed = true; // se reintenta en el próximo ciclo
             }
-        } catch (Throwable t) {
-            lastStatusPing = Util.getMillis(); // no reintentar en bucle
         }
     }
 
@@ -457,7 +464,8 @@ public class PermaTitleScreen extends Screen {
         if (alpha <= 0.02f) return;
 
         Component line;
-        switch (statusData.state()) {
+        ServerData.State st = statusPingFailed ? ServerData.State.UNREACHABLE : statusData.state();
+        switch (st) {
             case SUCCESSFUL -> line = Component.literal("● ").withStyle(ChatFormatting.GREEN)
                     .append(Component.literal(statusData.players != null ? String.valueOf(statusData.players.online()) : "0").withStyle(ChatFormatting.WHITE))
                     .append(Component.literal(" en línea").withStyle(ChatFormatting.GRAY))
